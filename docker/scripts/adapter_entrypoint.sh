@@ -26,6 +26,8 @@
 
 export TERM=xterm-256color
 
+echo "got options $@"
+
 echo "=================================="
 echo "== Starting netopeer2-server"
 netopeer2-server -v3 -t 60
@@ -33,4 +35,4 @@ netopeer2-server -v3 -t 60
 echo "=================================="
 echo "== Starting adapter"
 cd /adapter
-./gnb-adapter
+./gnb-adapter $@
