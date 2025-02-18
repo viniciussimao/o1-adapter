@@ -1008,7 +1008,7 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 k_running++;
 
 /* **********************************************POPULATING NR SECTOR CARRIER CONFIGS************************************************ */
-asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrsectorcarrier:NRSectorCarrier[id='ManagedElement=%s, GNBDUFunction=%d']", GNBDU_FUNCTION_XPATH);
+          asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrsectorcarrier:NRSectorCarrier[id='ManagedElement=%s, GNBDUFunction=%d']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id);
             if(xpath_running[k_running] == 0) {
                   log_error("asprintf failed");
                   goto failure;
@@ -1028,7 +1028,7 @@ asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrsectorcarrier:NRSectorCar
                     goto failure;
                 }
                 k_running++;
-asprintf(&values_running[k_running], "%d", oai->nrsectcarr.txDirection);
+asprintf(&values_running[k_running], "%s", oai->nrsectcarr.txDirection);
                 if(values_running[k_running] == 0) {
                     log_error("asprintf failed");
                 goto failure;
@@ -1048,7 +1048,7 @@ asprintf(&values_running[k_running], "%d", oai->nrsectcarr.txDirection);
                 k_running++;
 
 
- asprintf(&values_running[k_running], "%s", oai->nrsectcarr.configuredMaxTxPower);
+ asprintf(&values_running[k_running], "%d", oai->nrsectcarr.configuredMaxTxPower);
                 if(values_running[k_running] == 0) {
                     log_error("asprintf failed");
                 goto failure;
