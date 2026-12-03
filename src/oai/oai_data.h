@@ -78,6 +78,9 @@ typedef struct oai_plmn_info {
 
 typedef struct oai_nrcelldu_data {
     int ssbFrequency;
+    // kHz; without "nrcelldu3gpp:ssbSubCarrierSpacing" in the gNB output, the
+    // subcarrier spacing of the initial DL BWP
+    int ssbSubCarrierSpacing;
     int arfcnDL;
     int bSChannelBwDL;
     int arfcnUL;

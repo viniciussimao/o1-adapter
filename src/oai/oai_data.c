@@ -348,6 +348,19 @@ oai_data_t *oai_data_parse_json(const char *json) {
     }
     data->nrcelldu.sst = object->valueint;
 
+    object = cJSON_GetObjectItem(nrcelldu, "nrcelldu3gpp:ssbSubCarrierSpacing");
+    if(object == 0) {
+        // older gNB output: the SSB usually has the SCS of the initial DL BWP
+        data->nrcelldu.ssbSubCarrierSpacing = data->bwp[0].subCarrierSpacing;
+    }
+    else {
+        if(!cJSON_IsNumber(object)) {
+            log_error("failed type: nrcelldu3gpp:ssbSubCarrierSpacing");
+            goto failed;
+        }
+        data->nrcelldu.ssbSubCarrierSpacing = object->valueint;
+    }
+
     object = cJSON_GetObjectItem(nrcelldu, "nrcelldu3gpp:pLMNInfoList");
     if(object == 0) {
         // older gNB output: only the first S-NSSAI
@@ -556,6 +569,7 @@ void oai_data_print(const oai_data_t *data) {
     log("BWP[Uplink].subCarrierSpacing: %d\n", data->bwp[1].subCarrierSpacing);
     log("\n");
     log("NRCELLDU.ssbFrequency: %d\n", data->nrcelldu.ssbFrequency);
+    log("NRCELLDU.ssbSubCarrierSpacing: %d\n", data->nrcelldu.ssbSubCarrierSpacing);
     log("NRCELLDU.arfcnDL: %d\n", data->nrcelldu.arfcnDL);
     log("NRCELLDU.bSChannelBwDL: %d\n", data->nrcelldu.bSChannelBwDL);
     log("NRCELLDU.arfcnUL: %d\n", data->nrcelldu.arfcnUL);

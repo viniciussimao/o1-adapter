@@ -720,7 +720,7 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 }
                 k_running++;
 
-            asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrcelldu:NRCellDU[id='ManagedElement=%s,GNBDUFunction=%d,NRCellDu=0']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id);
+            asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrcelldu:NRCellDU[id='ManagedElement=%s,GNBDUFunction=%d,NRCellDU=%d']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id, netconf_config->info.cell_local_id);
             if(xpath_running[k_running] == 0) {
                 log_error("asprintf failed");
                 goto failure;
@@ -964,7 +964,7 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 }
                 k_running++;
 
-                asprintf(&values_running[k_running], "%d", 15);  //checkAL
+                asprintf(&values_running[k_running], "%d", oai->nrcelldu.ssbSubCarrierSpacing);
                 if(values_running[k_running] == 0) {
                     log_error("asprintf failed");
                     goto failure;
@@ -1000,7 +1000,7 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 }
                 k_running++;
 
-                asprintf(&values_running[k_running], "Tuf=Jy,H:u=|");  //checkAL
+                asprintf(&values_running[k_running], "ManagedElement=%s,GNBDUFunction=%d,NRSectorCarrier=0", netconf_config->info.node_id, netconf_config->info.gnb_du_id);
                 if(values_running[k_running] == 0) {
                     log_error("asprintf failed");
                     goto failure;
@@ -1037,7 +1037,7 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 k_running++;
 
 /* **********************************************POPULATING NR SECTOR CARRIER CONFIGS************************************************ */
-          asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrsectorcarrier:NRSectorCarrier[id='ManagedElement=%s, GNBDUFunction=%d']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id);
+          asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrsectorcarrier:NRSectorCarrier[id='ManagedElement=%s,GNBDUFunction=%d,NRSectorCarrier=0']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id);
             if(xpath_running[k_running] == 0) {
                   log_error("asprintf failed");
                   goto failure;
@@ -1057,15 +1057,9 @@ int netconf_data_update_full(const oai_data_t *oai) {
                     goto failure;
                 }
                 k_running++;
-asprintf(&values_running[k_running], "%s", oai->nrsectcarr.txDirection);
-                if(values_running[k_running] == 0) {
-                    log_error("asprintf failed");
-                goto failure;
-           }
-
-            values_running[k_running] = strdup("UL");
+asprintf(&values_running[k_running], "%s", "DL_AND_UL");
             if(values_running[k_running] == 0) {
-                log_error("strdup failed");
+                log_error("asprintf failed");
                 goto failure;
             }
 
@@ -1117,15 +1111,9 @@ asprintf(&values_running[k_running], "%s", oai->nrsectcarr.txDirection);
 
 
 
- asprintf(&values_running[k_running], "%d", oai->nrsectcarr.arfcnDL);
-                if(values_running[k_running] == 0) {
-                    log_error("asprintf failed");
-                goto failure;
-           }
-
-            values_running[k_running] = strdup("104");
+ asprintf(&values_running[k_running], "%d", oai->nrcelldu.arfcnDL);
             if(values_running[k_running] == 0) {
-                log_error("strdup failed");
+                log_error("asprintf failed");
                 goto failure;
             }
 
@@ -1136,15 +1124,9 @@ asprintf(&values_running[k_running], "%s", oai->nrsectcarr.txDirection);
                 }
                 k_running++;
 
- asprintf(&values_running[k_running], "%d", oai->nrsectcarr.arfcnUL);
-                if(values_running[k_running] == 0) {
-                    log_error("asprintf failed");
-                goto failure;
-           }
-
-            values_running[k_running] = strdup("104");
+ asprintf(&values_running[k_running], "%d", oai->nrcelldu.arfcnUL);
             if(values_running[k_running] == 0) {
-                log_error("strdup failed");
+                log_error("asprintf failed");
                 goto failure;
             }
 
@@ -1155,15 +1137,9 @@ asprintf(&values_running[k_running], "%s", oai->nrsectcarr.txDirection);
                 }
                 k_running++;
 		
-asprintf(&values_running[k_running], "%d", oai->nrsectcarr.bSChannelBwDL);
-                if(values_running[k_running] == 0) {
-                    log_error("asprintf failed");
-                goto failure;
-           }
-
-            values_running[k_running] = strdup("60");
+asprintf(&values_running[k_running], "%d", oai->nrcelldu.bSChannelBwDL);
             if(values_running[k_running] == 0) {
-                log_error("strdup failed");
+                log_error("asprintf failed");
                 goto failure;
             }
 
@@ -1173,15 +1149,9 @@ asprintf(&values_running[k_running], "%d", oai->nrsectcarr.bSChannelBwDL);
                 }
                 k_running++;
 
-		asprintf(&values_running[k_running], "%d", oai->nrsectcarr.bSChannelBwUL);
-                if(values_running[k_running] == 0) {
-                    log_error("asprintf failed");
-                goto failure;
-           }
-
-            values_running[k_running] = strdup("60");
+		asprintf(&values_running[k_running], "%d", oai->nrcelldu.bSChannelBwUL);
             if(values_running[k_running] == 0) {
-                log_error("strdup failed");
+                log_error("asprintf failed");
                 goto failure;
             }
 
@@ -1832,7 +1802,7 @@ int netconf_data_update_nrcelldu(const oai_data_t *oai) {
         xpath_running[i] = 0;
     }
 
-    asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrcelldu:NRCellDU[id='ManagedElement=%s,GNBDUFunction=%d,NRCellDu=0']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id);
+    asprintf(&xpath_running[k_running], "%s/_3gpp-nr-nrm-nrcelldu:NRCellDU[id='ManagedElement=%s,GNBDUFunction=%d,NRCellDU=%d']", GNBDU_FUNCTION_XPATH, netconf_config->info.node_id, netconf_config->info.gnb_du_id, netconf_config->info.cell_local_id);
     if(xpath_running[k_running] == 0) {
         log_error("asprintf failed");
         goto failure;
@@ -2076,7 +2046,7 @@ int netconf_data_update_nrcelldu(const oai_data_t *oai) {
         }
         k_running++;
 
-        asprintf(&values_running[k_running], "%d", 15);  //checkAL
+        asprintf(&values_running[k_running], "%d", oai->nrcelldu.ssbSubCarrierSpacing);
         if(values_running[k_running] == 0) {
             log_error("asprintf failed");
             goto failure;
@@ -2112,7 +2082,7 @@ int netconf_data_update_nrcelldu(const oai_data_t *oai) {
         }
         k_running++;
 
-        asprintf(&values_running[k_running], "Tuf=Jy,H:u=|");  //checkAL
+        asprintf(&values_running[k_running], "ManagedElement=%s,GNBDUFunction=%d,NRSectorCarrier=0", netconf_config->info.node_id, netconf_config->info.gnb_du_id);
         if(values_running[k_running] == 0) {
             log_error("asprintf failed");
             goto failure;

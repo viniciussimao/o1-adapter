@@ -136,9 +136,16 @@ int oai_data_feed(const oai_data_t *data) {
             (data->nrcelldu.plmnInfo[i].sd != current_data.nrcelldu.plmnInfo[i].sd);
     }
 
-    if(data->nrcelldu.numPlmnInfo != current_data.nrcelldu.numPlmnInfo) {
-        // the partial NRCellDU update rewrites the same number of entries:
-        // a different number of S-NSSAIs needs the full update
+    if(
+        (data->nrcelldu.numPlmnInfo != current_data.nrcelldu.numPlmnInfo) ||
+        (data->nrcelldu.arfcnDL != current_data.nrcelldu.arfcnDL) ||
+        (data->nrcelldu.arfcnUL != current_data.nrcelldu.arfcnUL) ||
+        (data->nrcelldu.bSChannelBwDL != current_data.nrcelldu.bSChannelBwDL) ||
+        (data->nrcelldu.bSChannelBwUL != current_data.nrcelldu.bSChannelBwUL)
+    ) {
+        // the partial NRCellDU update rewrites the same number of entries, so a
+        // different number of S-NSSAIs needs the full update; the NRSectorCarrier
+        // takes ARFCN and bandwidth from the cell and is only set by the full update
         update_type = UPDATE_FULL;
     }
 
@@ -160,6 +167,7 @@ int oai_data_feed(const oai_data_t *data) {
     if(
         plmn_info_changed ||
         (data->nrcelldu.ssbFrequency != current_data.nrcelldu.ssbFrequency) ||
+        (data->nrcelldu.ssbSubCarrierSpacing != current_data.nrcelldu.ssbSubCarrierSpacing) ||
         (data->nrcelldu.arfcnDL != current_data.nrcelldu.arfcnDL) ||
         (data->nrcelldu.bSChannelBwDL != current_data.nrcelldu.bSChannelBwDL) ||
         (data->nrcelldu.arfcnUL != current_data.nrcelldu.arfcnUL) ||
@@ -176,6 +184,7 @@ int oai_data_feed(const oai_data_t *data) {
         update_type |= UPDATE_NRCELLDU;
 
         current_data.nrcelldu.ssbFrequency = data->nrcelldu.ssbFrequency;
+        current_data.nrcelldu.ssbSubCarrierSpacing = data->nrcelldu.ssbSubCarrierSpacing;
         current_data.nrcelldu.arfcnDL = data->nrcelldu.arfcnDL;
         current_data.nrcelldu.bSChannelBwDL = data->nrcelldu.bSChannelBwDL;
         current_data.nrcelldu.arfcnUL = data->nrcelldu.arfcnUL;
