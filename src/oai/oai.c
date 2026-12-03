@@ -51,6 +51,10 @@ int oai_init() {
 int oai_free() {
     free(current_data.nrcelldu.mcc);
     free(current_data.nrcelldu.mnc);
+    for(int i = 0; i < OAI_MAX_PLMN_INFO; i++) {
+        free(current_data.nrcelldu.plmnInfo[i].mcc);
+        free(current_data.nrcelldu.plmnInfo[i].mnc);
+    }
 
     free(current_data.device_data.gnbName);
     free(current_data.device_data.vendor);
@@ -123,7 +127,38 @@ int oai_data_feed(const oai_data_t *data) {
         current_data.bwp[1] = data->bwp[1];
     }
 
+    int plmn_info_changed = (data->nrcelldu.numPlmnInfo != current_data.nrcelldu.numPlmnInfo);
+    for(int i = 0; (!plmn_info_changed) && (i < data->nrcelldu.numPlmnInfo); i++) {
+        plmn_info_changed =
+            strcmp(data->nrcelldu.plmnInfo[i].mcc, current_data.nrcelldu.plmnInfo[i].mcc) ||
+            strcmp(data->nrcelldu.plmnInfo[i].mnc, current_data.nrcelldu.plmnInfo[i].mnc) ||
+            (data->nrcelldu.plmnInfo[i].sst != current_data.nrcelldu.plmnInfo[i].sst) ||
+            (data->nrcelldu.plmnInfo[i].sd != current_data.nrcelldu.plmnInfo[i].sd);
+    }
+
+    if(data->nrcelldu.numPlmnInfo != current_data.nrcelldu.numPlmnInfo) {
+        // the partial NRCellDU update rewrites the same number of entries:
+        // a different number of S-NSSAIs needs the full update
+        update_type = UPDATE_FULL;
+    }
+
+    if(plmn_info_changed) {
+        for(int i = 0; i < OAI_MAX_PLMN_INFO; i++) {
+            free(current_data.nrcelldu.plmnInfo[i].mcc);
+            free(current_data.nrcelldu.plmnInfo[i].mnc);
+            memset(&current_data.nrcelldu.plmnInfo[i], 0, sizeof(oai_plmn_info_t));
+        }
+        for(int i = 0; i < data->nrcelldu.numPlmnInfo; i++) {
+            current_data.nrcelldu.plmnInfo[i].mcc = strdup(data->nrcelldu.plmnInfo[i].mcc);
+            current_data.nrcelldu.plmnInfo[i].mnc = strdup(data->nrcelldu.plmnInfo[i].mnc);
+            current_data.nrcelldu.plmnInfo[i].sst = data->nrcelldu.plmnInfo[i].sst;
+            current_data.nrcelldu.plmnInfo[i].sd = data->nrcelldu.plmnInfo[i].sd;
+        }
+        current_data.nrcelldu.numPlmnInfo = data->nrcelldu.numPlmnInfo;
+    }
+
     if(
+        plmn_info_changed ||
         (data->nrcelldu.ssbFrequency != current_data.nrcelldu.ssbFrequency) ||
         (data->nrcelldu.arfcnDL != current_data.nrcelldu.arfcnDL) ||
         (data->nrcelldu.bSChannelBwDL != current_data.nrcelldu.bSChannelBwDL) ||

@@ -60,6 +60,48 @@ static sr_subscription_ctx_t *netconf_data_subscription = 0;
 static int netconf_data_register_callbacks();
 static int netconf_data_unregister_callbacks();
 static int netconf_data_edit_callback(sr_session_ctx_t *session, uint32_t sub_id, const char *module_name, const char *xpath_running, sr_event_t event, uint32_t request_id, void *private_data);
+static int netconf_data_add_nrcelldu_plmn_tac(int *k_running, const oai_data_t *oai);
+
+// adds one pLMNInfoList entry per S-NSSAI of the cell (3GPP TS 28.541) and
+// the nRTAC under NRCELLDU_XPATH, starting at xpath_running[*k_running]
+static int netconf_data_add_nrcelldu_plmn_tac(int *k_running, const oai_data_t *oai) {
+    for(int i = 0; i < oai->nrcelldu.numPlmnInfo; i++) {
+        const oai_plmn_info_t *plmn = &oai->nrcelldu.plmnInfo[i];
+
+        // sd as "xx:xx:xx"
+        char sdHex[9];
+        snprintf(sdHex, sizeof(sdHex), "%02x:%02x:%02x", (plmn->sd >> 16) & 0xff, (plmn->sd >> 8) & 0xff, plmn->sd & 0xff);
+
+        if((*k_running) >= MAX_XPATH_ENTRIES) {
+            log_error("too many xpath entries");
+            return 1;
+        }
+        asprintf(&xpath_running[*k_running], "%s/attributes/pLMNInfoList[mcc='%s'][mnc='%s'][sd='%s'][sst='%d']", NRCELLDU_XPATH, plmn->mcc, plmn->mnc, sdHex, plmn->sst);
+        if(xpath_running[*k_running] == 0) {
+            log_error("asprintf failed");
+            return 1;
+        }
+        (*k_running)++;
+    }
+
+    if((*k_running) >= MAX_XPATH_ENTRIES) {
+        log_error("too many xpath entries");
+        return 1;
+    }
+    asprintf(&values_running[*k_running], "%d", oai->nrcelldu.nRTAC);
+    if(values_running[*k_running] == 0) {
+        log_error("asprintf failed");
+        return 1;
+    }
+    asprintf(&xpath_running[*k_running], "%s/attributes/nRTAC", NRCELLDU_XPATH);
+    if(xpath_running[*k_running] == 0) {
+        log_error("asprintf failed");
+        return 1;
+    }
+    (*k_running)++;
+
+    return 0;
+}
 
 int netconf_data_init(const config_t *config) {
     if(config == 0) {
@@ -710,23 +752,10 @@ int netconf_data_update_full(const oai_data_t *oai) {
                 }
                 k_running++;
 
-                char sdHex[9];
-                sprintf(sdHex, "%06x", oai->nrcelldu.sd);
-
-                sdHex[8] = 0;
-                sdHex[7] = sdHex[5];
-                sdHex[6] = sdHex[4];
-                sdHex[5] = ':';
-                sdHex[4] = sdHex[3];
-                sdHex[3] = sdHex[2];
-                sdHex[2] = ':';
-
-                asprintf(&xpath_running[k_running], "%s/attributes/pLMNInfoList[mcc='%s'][mnc='%s'][sd='%s'][sst='%d']", NRCELLDU_XPATH, oai->nrcelldu.mcc, oai->nrcelldu.mnc, sdHex, oai->nrcelldu.sst);
-                if(xpath_running[k_running] == 0) {
-                    log_error("asprintf failed");
+                if(netconf_data_add_nrcelldu_plmn_tac(&k_running, oai)) {
+                    log_error("netconf_data_add_nrcelldu_plmn_tac failed");
                     goto failure;
                 }
-                k_running++;
 
                 asprintf(&xpath_running[k_running], "%s/attributes/nPNIdentityList[idx='%d']", NRCELLDU_XPATH, 0);
                 if(xpath_running[k_running] == 0) {
@@ -1835,23 +1864,10 @@ int netconf_data_update_nrcelldu(const oai_data_t *oai) {
         }
         k_running++;
 
-        char sdHex[9];
-        sprintf(sdHex, "%06x", oai->nrcelldu.sd);
-
-        sdHex[8] = 0;
-        sdHex[7] = sdHex[5];
-        sdHex[6] = sdHex[4];
-        sdHex[5] = ':';
-        sdHex[4] = sdHex[3];
-        sdHex[3] = sdHex[2];
-        sdHex[2] = ':';
-
-        asprintf(&xpath_running[k_running], "%s/attributes/pLMNInfoList[mcc='%s'][mnc='%s'][sd='%s'][sst='%d']", NRCELLDU_XPATH, oai->nrcelldu.mcc, oai->nrcelldu.mnc, sdHex, oai->nrcelldu.sst);
-        if(xpath_running[k_running] == 0) {
-            log_error("asprintf failed");
+        if(netconf_data_add_nrcelldu_plmn_tac(&k_running, oai)) {
+            log_error("netconf_data_add_nrcelldu_plmn_tac failed");
             goto failure;
         }
-        k_running++;
 
         asprintf(&xpath_running[k_running], "%s/attributes/nPNIdentityList[idx='%d']", NRCELLDU_XPATH, 0);
         if(xpath_running[k_running] == 0) {
