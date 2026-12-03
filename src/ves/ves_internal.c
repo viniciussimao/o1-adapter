@@ -206,13 +206,14 @@ static int ves_http_request(const char *url, const char *username, const char* p
         goto failed;
     }
 
-    res = curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 1L);     //seconds timeout for a connection
+    // 1 s was too short for a collector that just started (first request lost)
+    res = curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 3L);     //seconds timeout for a connection
     if(res != CURLE_OK) {
         log_error("curl_easy_setopt() error");
         goto failed;
     }
 
-    res = curl_easy_setopt(curl, CURLOPT_TIMEOUT, 1L);            //seconds timeout for an operation
+    res = curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);            //seconds timeout for an operation
     if(res != CURLE_OK) {
         log_error("curl_easy_setopt() error");
         goto failed;

@@ -65,8 +65,22 @@ typedef struct oai_bwp_data {
     int subCarrierSpacing;
 } oai_bwp_data_t;
 
+// maximum number of pLMNInfoList entries (S-NSSAIs) read from the gNB
+#define OAI_MAX_PLMN_INFO 8
+
+// one entry of the pLMNInfoList of the NRCellDU (3GPP TS 28.541)
+typedef struct oai_plmn_info {
+    char *mcc;
+    char *mnc;
+    uint32_t sst;
+    uint32_t sd;
+} oai_plmn_info_t;
+
 typedef struct oai_nrcelldu_data {
     int ssbFrequency;
+    // kHz; without "nrcelldu3gpp:ssbSubCarrierSpacing" in the gNB output, the
+    // subcarrier spacing of the initial DL BWP
+    int ssbSubCarrierSpacing;
     int arfcnDL;
     int bSChannelBwDL;
     int arfcnUL;
@@ -78,6 +92,11 @@ typedef struct oai_nrcelldu_data {
     char* mnc;
     uint32_t sd;
     uint32_t sst;
+
+    // all S-NSSAIs of the cell; without "nrcelldu3gpp:pLMNInfoList" in the
+    // gNB output, a single entry with mcc, mnc, sst and sd above
+    int numPlmnInfo;
+    oai_plmn_info_t plmnInfo[OAI_MAX_PLMN_INFO];
 } oai_nrcelldu_data_t;
 
 typedef struct oai_data {

@@ -28,7 +28,7 @@
             "oamV4IpAddress": "@oamIp@",
             "oamV6IpAddress": "@oamIpV6@",
             "serialNumber": "@vendor@-@unitType@-@oamIp@-@model@",
-            "softwareVersion": "2.3.5",
+            "softwareVersion": "@softwareVersion@",
             "unitFamily": "@vendor@-@unitType@",
             "unitType": "@unitType@",
             "vendorName": "@vendor@",

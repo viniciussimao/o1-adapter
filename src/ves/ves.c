@@ -39,7 +39,11 @@ static char *ves_template_file_ready = 0;
 static char *ves_template_heartbeat = 0;
 
 static bool ves_pnf_registration_sent = false;
+static long int ves_pnf_registration_next_attempt = 0;
 static long int ves_heartbeat_trigger_timestamp = -1;
+
+// seconds between pnfRegistration attempts, until the collector accepts one
+#define VES_PNF_REGISTRATION_RETRY_INTERVAL 10
 
 
 /**
@@ -170,7 +174,9 @@ void ves_loop() {
 
     if(ves_common_header.info.vendor && ves_common_header.info.managed_element_id) {
         // pnf registration
-        if(ves_config->ves.pnf_registration && !ves_pnf_registration_sent) {
+        // repeated until the collector accepts it: without the registration,
+        // the SMO never mounts the NETCONF server
+        if(ves_config->ves.pnf_registration && !ves_pnf_registration_sent && (get_seconds_since_epoch() >= ves_pnf_registration_next_attempt)) {
             ves_pnf_registration_data_t data = {
                 .mac_address = "00:00:00:00:00:00", //checkAL
                 .ip_v6_address = ""         //checkAL
@@ -178,9 +184,12 @@ void ves_loop() {
 
             rc = ves_pnf_registration_execute(&data);
             if(rc != 0) {
-                log_error("ves_pnf_registration_execute() failed");
+                log_error("ves_pnf_registration_execute() failed, retrying in %d s", VES_PNF_REGISTRATION_RETRY_INTERVAL);
+                ves_pnf_registration_next_attempt = get_seconds_since_epoch() + VES_PNF_REGISTRATION_RETRY_INTERVAL;
             }
-            ves_pnf_registration_sent = true;
+            else {
+                ves_pnf_registration_sent = true;
+            }
         }
 
         // heartbeat
@@ -261,6 +270,12 @@ int ves_pnf_registration_execute(const ves_pnf_registration_data_t *data) {
     }
 
     content = str_replace_inplace(content, "@unitType@", ves_config->info.unit_type);
+    if(content == 0) {
+        log_error("str_replace_inplace() failed");
+        goto failed;
+    }
+
+    content = str_replace_inplace(content, "@softwareVersion@", ves_config->software_version);
     if(content == 0) {
         log_error("str_replace_inplace() failed");
         goto failed;

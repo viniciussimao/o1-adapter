@@ -348,6 +348,59 @@ oai_data_t *oai_data_parse_json(const char *json) {
     }
     data->nrcelldu.sst = object->valueint;
 
+    object = cJSON_GetObjectItem(nrcelldu, "nrcelldu3gpp:ssbSubCarrierSpacing");
+    if(object == 0) {
+        // older gNB output: the SSB usually has the SCS of the initial DL BWP
+        data->nrcelldu.ssbSubCarrierSpacing = data->bwp[0].subCarrierSpacing;
+    }
+    else {
+        if(!cJSON_IsNumber(object)) {
+            log_error("failed type: nrcelldu3gpp:ssbSubCarrierSpacing");
+            goto failed;
+        }
+        data->nrcelldu.ssbSubCarrierSpacing = object->valueint;
+    }
+
+    object = cJSON_GetObjectItem(nrcelldu, "nrcelldu3gpp:pLMNInfoList");
+    if(object == 0) {
+        // older gNB output: only the first S-NSSAI
+        data->nrcelldu.numPlmnInfo = 1;
+        data->nrcelldu.plmnInfo[0].mcc = strdup(data->nrcelldu.mcc);
+        data->nrcelldu.plmnInfo[0].mnc = strdup(data->nrcelldu.mnc);
+        data->nrcelldu.plmnInfo[0].sst = data->nrcelldu.sst;
+        data->nrcelldu.plmnInfo[0].sd = data->nrcelldu.sd;
+    }
+    else {
+        if(!cJSON_IsArray(object)) {
+            log_error("not array: nrcelldu3gpp:pLMNInfoList");
+            goto failed;
+        }
+
+        int count = cJSON_GetArraySize(object);
+        if((count < 1) || (count > OAI_MAX_PLMN_INFO)) {
+            log_error("invalid size of nrcelldu3gpp:pLMNInfoList: %d", count);
+            goto failed;
+        }
+
+        for(int i = 0; i < count; i++) {
+            cJSON *entry = cJSON_GetArrayItem(object, i);
+            cJSON *mcc = cJSON_GetObjectItem(entry, "mcc");
+            cJSON *mnc = cJSON_GetObjectItem(entry, "mnc");
+            cJSON *sst = cJSON_GetObjectItem(entry, "sst");
+            cJSON *sd = cJSON_GetObjectItem(entry, "sd");
+            if(!cJSON_IsString(mcc) || !cJSON_IsString(mnc) || !cJSON_IsNumber(sst) || !cJSON_IsNumber(sd)) {
+                log_error("failed type: nrcelldu3gpp:pLMNInfoList[%d]", i);
+                goto failed;
+            }
+
+            data->nrcelldu.plmnInfo[i].mcc = strdup(mcc->valuestring);
+            data->nrcelldu.plmnInfo[i].mnc = strdup(mnc->valuestring);
+            data->nrcelldu.plmnInfo[i].sst = sst->valueint;
+            data->nrcelldu.plmnInfo[i].sd = sd->valueint;
+            data->nrcelldu.numPlmnInfo = i + 1;
+        }
+    }
+
 
     cJSON *device = cJSON_GetObjectItem(o1, "device");
     if(device == 0) {
@@ -516,6 +569,7 @@ void oai_data_print(const oai_data_t *data) {
     log("BWP[Uplink].subCarrierSpacing: %d\n", data->bwp[1].subCarrierSpacing);
     log("\n");
     log("NRCELLDU.ssbFrequency: %d\n", data->nrcelldu.ssbFrequency);
+    log("NRCELLDU.ssbSubCarrierSpacing: %d\n", data->nrcelldu.ssbSubCarrierSpacing);
     log("NRCELLDU.arfcnDL: %d\n", data->nrcelldu.arfcnDL);
     log("NRCELLDU.bSChannelBwDL: %d\n", data->nrcelldu.bSChannelBwDL);
     log("NRCELLDU.arfcnUL: %d\n", data->nrcelldu.arfcnUL);
@@ -527,6 +581,10 @@ void oai_data_print(const oai_data_t *data) {
     log("NRCELLDU.mnc: %s\n", data->nrcelldu.mnc);
     log("NRCELLDU.sd: %d\n", data->nrcelldu.sd);
     log("NRCELLDU.sst: %d\n", data->nrcelldu.sst);
+    log("NRCELLDU.pLMNInfoList[%d]: \n", data->nrcelldu.numPlmnInfo);
+    for(int i = 0; i < data->nrcelldu.numPlmnInfo; i++) {
+        log(" - [%d]: mcc %s mnc %s sst %d sd %d\n", i, data->nrcelldu.plmnInfo[i].mcc, data->nrcelldu.plmnInfo[i].mnc, data->nrcelldu.plmnInfo[i].sst, data->nrcelldu.plmnInfo[i].sd);
+    }
     log("\n");
     log("DEVICE.gnbId: %d\n", data->device_data.gnbId);
     log("DEVICE.gnbName: %s\n", data->device_data.gnbName);
@@ -556,7 +614,14 @@ void oai_data_free(oai_data_t *data) {
     data->nrcelldu.mcc = 0;
     free(data->nrcelldu.mnc);
     data->nrcelldu.mnc = 0;
-        
+    for(int i = 0; i < OAI_MAX_PLMN_INFO; i++) {
+        free(data->nrcelldu.plmnInfo[i].mcc);
+        data->nrcelldu.plmnInfo[i].mcc = 0;
+        free(data->nrcelldu.plmnInfo[i].mnc);
+        data->nrcelldu.plmnInfo[i].mnc = 0;
+    }
+    data->nrcelldu.numPlmnInfo = 0;
+
     free(data->device_data.gnbName);
     data->device_data.gnbName = 0;
     free(data->device_data.vendor);
